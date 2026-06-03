@@ -1,0 +1,23 @@
+{
+  "name": "contact-app",
+  "version": "1.0.0",
+  "description": "Contact Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"No tests specified\""
+  },
+  "keywords": [
+    "contact",
+    "express",
+    "sqlite",
+    "crud"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "express": "^5.2.1"
+  }
+}

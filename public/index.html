@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>聯絡人管理系統</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e3a5f;
+      color: white;
+      padding: 18px 32px;
+      font-size: 22px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dark-toggle {
+      background: #ffffff;
+      color: #1e3a5f;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .form-card, .list-card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 28px;
+    }
+
+    .form-card h2, .list-card h2 {
+      font-size: 16px;
+      color: #1e3a5f;
+      margin-bottom: 16px;
+      border-left: 4px solid #1e90ff;
+      padding-left: 10px;
+    }
+
+    .list-card h2 { border-left-color: #28a745; }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-row label {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      font-size: 14px;
+      color: #555;
+      gap: 6px;
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border: 1.5px solid #cdd5e0;
+      border-radius: 6px;
+      font-size: 15px;
+      background: white;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #1e90ff;
+    }
+
+    input.valid, select.valid {
+      border-color: #28a745;
+      background: #f4fff7;
+    }
+
+    input.invalid, select.invalid {
+      border-color: #dc3545;
+      background: #fff5f5;
+    }
+
+    .hint {
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .hint.success { color: #28a745; }
+    .hint.error { color: #dc3545; }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:active { transform: scale(0.97); }
+
+    .btn-new { background: #1e90ff; color: white; }
+    .btn-submit { background: #28a745; color: white; }
+    .btn-edit { background: #fd7e14; color: white; }
+    .btn-delete { background: #dc3545; color: white; }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    #statusMsg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .msg-success {
+      background: #d4edda;
+      color: #155724;
+      display: block !important;
+    }
+
+    .msg-error {
+      background: #f8d7da;
+      color: #721c24;
+      display: block !important;
+    }
+
+    .stats-box {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .stat-item {
+      background: #f4f8ff;
+      border: 1px solid #d9e7ff;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-buttons button {
+      background: #1e90ff;
+      color: white;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+
+    .filter-buttons button.active-filter {
+      background: #28a745;
+    }
+
+    .search-box {
+      margin-bottom: 16px;
+    }
+
+    .search-box input {
+      width: 100%;
+    }
+
+    #searchResultText {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    thead tr {
+      background: #1e3a5f;
+      color: white;
+    }
+
+    thead th {
+      padding: 11px 14px;
+      text-align: left;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #eef0f3;
+      cursor: pointer;
+    }
+
+    tbody tr:hover { background: #eef4ff; }
+    tbody tr.selected { background: #d0e8ff; }
+
+    tbody td {
+      padding: 11px 14px;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #aaa;
+      padding: 30px;
+    }
+
+    .mode-badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-left: 10px;
+    }
+
+    .mode-new {
+      background: #cce5ff;
+      color: #004085;
+    }
+
+    .mode-edit {
+      background: #ffe5cc;
+      color: #7a3800;
+    }
+
+    body.dark {
+      background: #1e1e1e;
+      color: #f1f1f1;
+    }
+
+    body.dark header {
+      background: #111827;
+    }
+
+    body.dark .form-card,
+    body.dark .list-card {
+      background: #2c2c2c;
+      color: #f1f1f1;
+    }
+
+    body.dark .form-card h2,
+    body.dark .list-card h2 {
+      color: #e5e7eb;
+    }
+
+    body.dark label {
+      color: #e5e7eb;
+    }
+
+    body.dark input,
+    body.dark select {
+      background: #3a3a3a;
+      color: white;
+      border-color: #666;
+    }
+
+    body.dark input.valid,
+    body.dark select.valid {
+      background: #1f3d2b;
+      border-color: #28a745;
+    }
+
+    body.dark input.invalid,
+    body.dark select.invalid {
+      background: #4a2528;
+      border-color: #dc3545;
+    }
+
+    body.dark .stat-item {
+      background: #374151;
+      border-color: #555;
+      color: #f1f1f1;
+    }
+
+    body.dark .filter-buttons button {
+      background: #2563eb;
+    }
+
+    body.dark .filter-buttons button.active-filter {
+      background: #16a34a;
+    }
+
+    body.dark #searchResultText {
+      color: #ccc;
+    }
+
+    body.dark tbody tr {
+      border-bottom-color: #444;
+    }
+
+    body.dark tbody tr:hover {
+      background: #374151;
+    }
+
+    body.dark tbody tr.selected {
+      background: #1e40af;
+    }
+
+    body.dark .dark-toggle {
+      background: #374151;
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <span>📋 聯絡人管理系統</span>
+  <button class="dark-toggle" id="darkBtn" onclick="toggleDarkMode()">🌙 深色模式</button>
+</header>
+
+<div class="container">
+
+  <div class="form-card">
+    <h2>
+      資料輸入
+      <span id="modeBadge" class="mode-badge mode-new">新增模式</span>
+    </h2>
+
+    <div class="form-row">
+      <label>
+        姓名
+        <input type="text" id="inputName" placeholder="請輸入姓名" oninput="validateForm()" />
+        <span id="nameHint" class="hint"></span>
+      </label>
+
+      <label>
+        電話
+        <input type="text" id="inputPhone" placeholder="請輸入電話號碼" oninput="validateForm()" />
+        <span id="phoneHint" class="hint"></span>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        Email
+        <input type="email" id="inputEmail" placeholder="請輸入 Email" oninput="validateForm()" />
+        <span id="emailHint" class="hint"></span>
+      </label>
+
+      <label>
+        分類
+        <select id="inputCategory" onchange="validateForm()">
+          <option value="">請選擇分類</option>
+          <option value="朋友">朋友</option>
+          <option value="家人">家人</option>
+          <option value="同學">同學</option>
+          <option value="老師">老師</option>
+        </select>
+        <span id="categoryHint" class="hint"></span>
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-new" onclick="handleNew()">＋ 新增</button>
+      <button class="btn-submit" id="btnSubmit" onclick="handleSubmit()" disabled>✔ 送出</button>
+      <button class="btn-edit" id="btnEdit" onclick="handleEdit()" disabled>✏ 修改</button>
+      <button class="btn-delete" id="btnDelete" onclick="handleDelete()" disabled>✕ 刪除</button>
+    </div>
+
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="list-card">
+    <h2>聯絡人列表</h2>
+
+    <div class="stats-box">
+      <div class="stat-item">👥 總人數：<span id="totalCount">0</span></div>
+      <div class="stat-item">🤝 朋友：<span id="friendCount">0</span></div>
+      <div class="stat-item">👨‍👩‍👧‍👦 家人：<span id="familyCount">0</span></div>
+      <div class="stat-item">🎓 同學：<span id="studentCount">0</span></div>
+      <div class="stat-item">👨‍🏫 老師：<span id="teacherCount">0</span></div>
+    </div>
+
+    <div class="filter-buttons">
+      <button id="filterAll" class="active-filter" onclick="filterCategory('全部')">全部</button>
+      <button id="filterFriend" onclick="filterCategory('朋友')">🤝 朋友</button>
+      <button id="filterFamily" onclick="filterCategory('家人')">👨‍👩‍👧‍👦 家人</button>
+      <button id="filterStudent" onclick="filterCategory('同學')">🎓 同學</button>
+      <button id="filterTeacher" onclick="filterCategory('老師')">👨‍🏫 老師</button>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="搜尋姓名、電話、Email 或分類..."
+        oninput="searchContacts()"
+      />
+    </div>
+
+    <div id="searchResultText">目前顯示全部聯絡人</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>姓名</th>
+          <th>電話</th>
+          <th>Email</th>
+          <th>分類</th>
+          <th>建立時間</th>
+        </tr>
+      </thead>
+
+      <tbody id="contactList">
+        <tr>
+          <td colspan="6" class="empty-msg">載入中...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+let selectedId = null;
+let currentMode = 'new';
+let allContacts = [];
+let currentFilter = '全部';
+
+function showMsg(text, type) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = text;
+  el.className = type === 'success' ? 'msg-success' : 'msg-error';
+
+  setTimeout(() => {
+    el.className = '';
+  }, 3000);
+}
+
+function setInputState(inputId, hintId, message, status) {
+  const input = document.getElementById(inputId);
+  const hint = document.getElementById(hintId);
+
+  input.classList.remove('valid', 'invalid');
+  hint.classList.remove('success', 'error');
+
+  if (status === 'success') {
+    input.classList.add('valid');
+    hint.classList.add('success');
+  }
+
+  if (status === 'error') {
+    input.classList.add('invalid');
+    hint.classList.add('error');
+  }
+
+  hint.textContent = message;
+}
+
+function validateForm() {
+  const name = document.getElementById('inputName').value.trim();
+  const phone = document.getElementById('inputPhone').value.trim();
+  const email = document.getElementById('inputEmail').value.trim();
+  const category = document.getElementById('inputCategory').value;
+
+  let isValid = true;
+
+  if (!name) {
+    setInputState('inputName', 'nameHint', '請輸入姓名', 'error');
+    isValid = false;
+  } else {
+    const duplicatedName = allContacts.some(c =>
+      c.name === name && c.id !== selectedId
+    );
+
+    if (duplicatedName) {
+      setInputState('inputName', 'nameHint', '此姓名已存在', 'error');
+      isValid = false;
+    } else {
+      setInputState('inputName', 'nameHint', '姓名可以使用', 'success');
+    }
+  }
+
+  if (!phone) {
+    setInputState('inputPhone', 'phoneHint', '請輸入電話', 'error');
+    isValid = false;
+  } else if (!/^[0-9]+$/.test(phone)) {
+    setInputState('inputPhone', 'phoneHint', '電話只能輸入數字，不能有英文或符號', 'error');
+    isValid = false;
+  } else {
+    const duplicatedPhone = allContacts.some(c =>
+      c.phone === phone && c.id !== selectedId
+    );
+
+    if (duplicatedPhone) {
+      setInputState('inputPhone', 'phoneHint', '此電話已存在', 'error');
+      isValid = false;
+    } else {
+      setInputState('inputPhone', 'phoneHint', '電話可以使用', 'success');
+    }
+  }
+
+  if (!email) {
+    setInputState('inputEmail', 'emailHint', '請輸入 Email', 'error');
+    isValid = false;
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setInputState('inputEmail', 'emailHint', 'Email 格式不正確', 'error');
+    isValid = false;
+  } else {
+    const duplicatedEmail = allContacts.some(c =>
+      c.email === email && c.id !== selectedId
+    );
+
+    if (duplicatedEmail) {
+      setInputState('inputEmail', 'emailHint', '此 Email 已存在', 'error');
+      isValid = false;
+    } else {
+      setInputState('inputEmail', 'emailHint', 'Email 可以使用', 'success');
+    }
+  }
+
+  if (!category) {
+    setInputState('inputCategory', 'categoryHint', '請選擇分類', 'error');
+    isValid = false;
+  } else {
+    setInputState('inputCategory', 'categoryHint', '分類已選擇', 'success');
+  }
+
+  document.getElementById('btnSubmit').disabled = !isValid;
+
+  return isValid;
+}
+
+function setMode(mode) {
+  currentMode = mode;
+
+  const badge = document.getElementById('modeBadge');
+
+  if (mode === 'edit') {
+    badge.textContent = '修改模式';
+    badge.className = 'mode-badge mode-edit';
+  } else {
+    badge.textContent = '新增模式';
+    badge.className = 'mode-badge mode-new';
+
+    selectedId = null;
+
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputPhone').value = '';
+    document.getElementById('inputEmail').value = '';
+    document.getElementById('inputCategory').value = '';
+
+    setInputState('inputName', 'nameHint', '', '');
+    setInputState('inputPhone', 'phoneHint', '', '');
+    setInputState('inputEmail', 'emailHint', '', '');
+    setInputState('inputCategory', 'categoryHint', '', '');
+
+    document.querySelectorAll('tbody tr').forEach(row => {
+      row.classList.remove('selected');
+    });
+
+    document.getElementById('btnSubmit').disabled = true;
+    document.getElementById('btnEdit').disabled = true;
+    document.getElementById('btnDelete').disabled = true;
+  }
+}
+
+function escapeText(text) {
+  return String(text ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function renderContacts(data) {
+  const tbody = document.getElementById('contactList');
+
+  if (data.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-msg">查無聯絡人資料</td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => `
+    <tr data-id="${c.id}" onclick="selectRowById(${c.id})">
+      <td>#${escapeText(c.id)}</td>
+      <td>${escapeText(c.name)}</td>
+      <td>${escapeText(c.phone)}</td>
+      <td>${escapeText(c.email)}</td>
+      <td>${escapeText(c.category)}</td>
+      <td>${c.created_at ? escapeText(c.created_at.slice(0, 16)) : ''}</td>
+    </tr>
+  `).join('');
+}
+
+function updateStatistics() {
+  document.getElementById('totalCount').textContent = allContacts.length;
+  document.getElementById('friendCount').textContent =
+    allContacts.filter(c => c.category === '朋友').length;
+  document.getElementById('familyCount').textContent =
+    allContacts.filter(c => c.category === '家人').length;
+  document.getElementById('studentCount').textContent =
+    allContacts.filter(c => c.category === '同學').length;
+  document.getElementById('teacherCount').textContent =
+    allContacts.filter(c => c.category === '老師').length;
+}
+
+async function loadContacts() {
+  const res = await fetch('/contacts');
+  const data = await res.json();
+
+  allContacts = data;
+  updateStatistics();
+  applyCurrentView();
+  validateForm();
+}
+
+function applyCurrentView() {
+  const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  let result = allContacts;
+
+  if (currentFilter !== '全部') {
+    result = result.filter(c => c.category === currentFilter);
+  }
+
+  if (keyword !== '') {
+    result = result.filter(c =>
+      String(c.name).toLowerCase().includes(keyword) ||
+      String(c.phone).toLowerCase().includes(keyword) ||
+      String(c.email).toLowerCase().includes(keyword) ||
+      String(c.category).toLowerCase().includes(keyword)
+    );
+  }
+
+  renderContacts(result);
+
+  if (keyword !== '' && currentFilter !== '全部') {
+    document.getElementById('searchResultText').textContent =
+      `${currentFilter}中搜尋「${keyword}」：共找到 ${result.length} 筆`;
+  } else if (keyword !== '') {
+    document.getElementById('searchResultText').textContent =
+      `搜尋「${keyword}」：共找到 ${result.length} 筆`;
+  } else if (currentFilter !== '全部') {
+    document.getElementById('searchResultText').textContent =
+      `${currentFilter}：共 ${result.length} 筆`;
+  } else {
+    updateSearchText(result.length, '');
+  }
+}
+
+function searchContacts() {
+  applyCurrentView();
+}
+
+function filterCategory(category) {
+  currentFilter = category;
+
+  document.querySelectorAll('.filter-buttons button').forEach(btn => {
+    btn.classList.remove('active-filter');
+  });
+
+  if (category === '全部') {
+    document.getElementById('filterAll').classList.add('active-filter');
+  } else if (category === '朋友') {
+    document.getElementById('filterFriend').classList.add('active-filter');
+  } else if (category === '家人') {
+    document.getElementById('filterFamily').classList.add('active-filter');
+  } else if (category === '同學') {
+    document.getElementById('filterStudent').classList.add('active-filter');
+  } else if (category === '老師') {
+    document.getElementById('filterTeacher').classList.add('active-filter');
+  }
+
+  applyCurrentView();
+}
+
+function updateSearchText(count, keyword) {
+  const el = document.getElementById('searchResultText');
+
+  if (!keyword) {
+    el.textContent = `目前顯示全部聯絡人，共 ${count} 筆`;
+  } else {
+    el.textContent = `搜尋「${keyword}」：共找到 ${count} 筆`;
+  }
+}
+
+function selectRowById(id) {
+  const contact = allContacts.find(c => c.id === id);
+  if (!contact) return;
+
+  document.querySelectorAll('tbody tr').forEach(r => {
+    r.classList.remove('selected');
+  });
+
+  const row = document.querySelector(`tr[data-id="${id}"]`);
+  if (row) row.classList.add('selected');
+
+  selectedId = contact.id;
+
+  document.getElementById('inputName').value = contact.name;
+  document.getElementById('inputPhone').value = contact.phone;
+  document.getElementById('inputEmail').value = contact.email;
+  document.getElementById('inputCategory').value = contact.category;
+
+  setMode('edit');
+  validateForm();
+
+  document.getElementById('btnEdit').disabled = false;
+  document.getElementById('btnDelete').disabled = false;
+}
+
+function handleNew() {
+  setMode('new');
+  document.getElementById('inputName').focus();
+}
+
+async function handleSubmit() {
+  if (!validateForm()) return;
+
+  const name = document.getElementById('inputName').value.trim();
+  const phone = document.getElementById('inputPhone').value.trim();
+  const email = document.getElementById('inputEmail').value.trim();
+  const category = document.getElementById('inputCategory').value;
+
+  if (currentMode === 'new') {
+    const res = await fetch('/contacts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, email, category })
+    });
+
+    const result = await res.json();
+
+    if (res.ok) {
+      showMsg(`✅ 已新增：${name}`, 'success');
+      setMode('new');
+      document.getElementById('searchInput').value = '';
+      currentFilter = '全部';
+      filterCategory('全部');
+      loadContacts();
+    } else {
+      showMsg(`❌ 錯誤：${result.error}`, 'error');
+    }
+  } else {
+    await doEdit(name, phone, email, category);
+  }
+}
+
+async function handleEdit() {
+  if (!validateForm()) return;
+
+  const name = document.getElementById('inputName').value.trim();
+  const phone = document.getElementById('inputPhone').value.trim();
+  const email = document.getElementById('inputEmail').value.trim();
+  const category = document.getElementById('inputCategory').value;
+
+  await doEdit(name, phone, email, category);
+}
+
+async function doEdit(name, phone, email, category) {
+  const res = await fetch(`/contacts/${selectedId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, phone, email, category })
+  });
+
+  const result = await res.json();
+
+  if (res.ok) {
+    showMsg(`✅ 已修改 #${selectedId}`, 'success');
+    setMode('new');
+    document.getElementById('searchInput').value = '';
+    currentFilter = '全部';
+    filterCategory('全部');
+    loadContacts();
+  } else {
+    showMsg(`❌ 錯誤：${result.error}`, 'error');
+  }
+}
+
+async function handleDelete() {
+  if (!selectedId) return;
+
+  if (!confirm(`確定要刪除 #${selectedId} 嗎？`)) return;
+
+  const res = await fetch(`/contacts/${selectedId}`, {
+    method: 'DELETE'
+  });
+
+  const result = await res.json();
+
+  if (res.ok) {
+    showMsg(`🗑 已刪除 #${selectedId}`, 'success');
+    setMode('new');
+    document.getElementById('searchInput').value = '';
+    currentFilter = '全部';
+    filterCategory('全部');
+    loadContacts();
+  } else {
+    showMsg(`❌ 錯誤：${result.error}`, 'error');
+  }
+}
+
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+
+  const isDark = document.body.classList.contains('dark');
+  localStorage.setItem('darkMode', isDark);
+
+  document.getElementById('darkBtn').textContent =
+    isDark ? '☀️ 淺色模式' : '🌙 深色模式';
+}
+
+function applySavedTheme() {
+  const isDark = localStorage.getItem('darkMode') === 'true';
+
+  if (isDark) {
+    document.body.classList.add('dark');
+    document.getElementById('darkBtn').textContent = '☀️ 淺色模式';
+  }
+}
+
+applySavedTheme();
+loadContacts();
+</script>
+
+</body>
+</html>
